@@ -1,5 +1,6 @@
 package com.littlegreeneats.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,11 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -40,8 +44,10 @@ fun OrdersScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("Bookings", style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary)
+            Text(
+                "Bookings", style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
 
         if (vm.bookings.isEmpty()) {
@@ -54,8 +60,8 @@ fun OrdersScreen(vm: AppViewModel) {
             }
         }
 
-        items(active) { b ->
-            BookingCard(b, onCollected = { vm.markCollected(b) })
+        items(active, key = { it.code }) { b ->
+            BookingCard(b, onCollected = { vm.markCollected(b.code) })
         }
 
         if (past.isNotEmpty()) {
@@ -66,30 +72,8 @@ fun OrdersScreen(vm: AppViewModel) {
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
-            items(past) { b ->
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(b.eateryName, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "saved $%.2f".format(b.saved),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
+            items(past, key = { it.code }) { b ->
+                CollectedCard(b, onRate = { stars -> vm.rate(b.code, stars) })
             }
         }
     }
@@ -124,13 +108,25 @@ private fun BookingCard(b: Booking, onCollected: () -> Unit) {
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             Spacer(Modifier.height(12.dp))
-            b.lines.forEach { (item, qty) ->
+            b.lines.forEach { line ->
                 Row {
-                    Text("${qty}x ${item.name}", Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium)
-                    Text("$%.2f".format(item.dealPrice * qty),
-                        style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "${line.qty}x ${line.name}", Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "$%.2f".format(line.unitPrice * line.qty),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
+            }
+            if (b.note.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Note: ${b.note}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.height(6.dp))
             Row {
@@ -144,6 +140,47 @@ private fun BookingCard(b: Booking, onCollected: () -> Unit) {
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text("I've collected it")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CollectedCard(b: Booking, onRate: (Int) -> Unit) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(b.eateryName, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "saved $%.2f".format(b.saved),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (b.rating == null) "How was it?" else "You rated this",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row {
+                (1..5).forEach { star ->
+                    Icon(
+                        if (b.rating != null && star <= b.rating) Icons.Default.Star
+                        else Icons.Default.StarBorder,
+                        "rate $star",
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clickable { onRate(star) }
+                    )
+                }
             }
         }
     }
