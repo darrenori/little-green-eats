@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -25,6 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -45,7 +46,7 @@ import java.time.format.DateTimeFormatter
 private fun pickupSlots(): List<String> {
     val fmt = DateTimeFormatter.ofPattern("h:mm a")
     val now = LocalTime.now()
-    var slot = now.withMinute(if (now.minute < 30) 30 else 0)
+    var slot = now.withMinute(if (now.minute < 30) 30 else 0).withSecond(0).withNano(0)
     if (now.minute >= 30) slot = slot.plusHours(1)
     return (0 until 4).map { slot.plusMinutes(30L * it).format(fmt) }
 }
@@ -55,6 +56,7 @@ private fun pickupSlots(): List<String> {
 fun BasketScreen(vm: AppViewModel, onBack: () -> Unit, onBooked: () -> Unit) {
     val slots = remember { pickupSlots() }
     var picked by remember { mutableStateOf(slots.first()) }
+    var note by remember { mutableStateOf("") }
     val eatery = vm.basketEatery
 
     Scaffold(
@@ -62,7 +64,9 @@ fun BasketScreen(vm: AppViewModel, onBack: () -> Unit, onBooked: () -> Unit) {
             TopAppBar(
                 title = { Text("Your booking") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "back") }
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "back")
+                    }
                 }
             )
         },
@@ -70,7 +74,7 @@ fun BasketScreen(vm: AppViewModel, onBack: () -> Unit, onBooked: () -> Unit) {
             if (eatery != null) {
                 Button(
                     onClick = {
-                        vm.placeBooking(picked)
+                        vm.placeBooking(picked, note)
                         onBooked()
                     },
                     modifier = Modifier
@@ -158,13 +162,22 @@ fun BasketScreen(vm: AppViewModel, onBack: () -> Unit, onBooked: () -> Unit) {
             }
 
             item {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(140) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Note for the stall (optional)") },
+                    placeholder = { Text("e.g. less spicy, coming at 8.15") },
+                    shape = RoundedCornerShape(16.dp),
+                    minLines = 2
+                )
+            }
+
+            item {
                 HorizontalDivider()
                 Row(Modifier.padding(top = 8.dp)) {
                     Text("Total", Modifier.weight(1f))
-                    Text(
-                        "$%.2f".format(vm.basketTotal()),
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("$%.2f".format(vm.basketTotal()), fontWeight = FontWeight.Bold)
                 }
                 Row {
                     Text(
@@ -178,11 +191,11 @@ fun BasketScreen(vm: AppViewModel, onBack: () -> Unit, onBooked: () -> Unit) {
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+                Spacer(Modifier.height(8.dp))
                 Text(
                     "Pay at the stall when you collect. Show your booking code at the counter.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

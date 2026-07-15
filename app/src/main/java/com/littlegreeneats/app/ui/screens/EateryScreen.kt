@@ -10,14 +10,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,7 +59,20 @@ fun EateryScreen(vm: AppViewModel, id: String, onBack: () -> Unit, onCheckout: (
             TopAppBar(
                 title = { Text(eatery.name, style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "back") }
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { vm.toggleFavourite(eatery.id) }) {
+                        Icon(
+                            if (vm.isFavourite(eatery.id)) Icons.Default.Favorite
+                            else Icons.Default.FavoriteBorder,
+                            "favourite",
+                            tint = if (vm.isFavourite(eatery.id)) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             )
         },
@@ -81,10 +98,27 @@ fun EateryScreen(vm: AppViewModel, id: String, onBack: () -> Unit, onCheckout: (
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Star, null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("${eatery.rating}", style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        "${eatery.cuisine} · ${eatery.area}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            item {
                 Row {
-                    Tag("${eatery.cuisine} · ${eatery.area}")
-                    Spacer(Modifier.width(8.dp))
                     Tag("closes ${eatery.closing}")
+                    Spacer(Modifier.width(8.dp))
+                    Tag("${"%.1f".format(eatery.distanceKm)} km away")
                     Spacer(Modifier.width(8.dp))
                     Tag("up to ${eatery.bestDiscount}% off", highlight = true)
                 }
@@ -137,7 +171,13 @@ private fun MenuRow(item: MenuItem, qty: Int, onAdd: () -> Unit, onRemove: () ->
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(item.name, style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.name, style = MaterialTheme.typography.titleMedium)
+                    if (item.veg) {
+                        Spacer(Modifier.width(6.dp))
+                        Tag("Veg")
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "$%.2f".format(item.dealPrice),
