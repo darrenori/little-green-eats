@@ -9,18 +9,28 @@ left at a discount, you book it, show the pickup code at the counter and pay the
 Since stalls can see pre-orders coming in, they also get a better feel for how much
 to prepare the next day - less overproduction, less waste.
 
+> Originally built as a school project in 2025. This repo is the rebuilt/expanded version.
+
 ## Features
 
-- Browse stalls with surplus food near you, filter by cuisine or search by area
+- Onboarding with a name and dietary preference (halal / vegetarian)
+- Browse 10 stalls with surplus food, sort by discount / closing time / distance / rating
+- Filter by cuisine, favourites, halal, or veg options; search stalls, dishes and areas
 - Discounted prices with live "x left" counts per item
-- Book a pickup slot and get a collection code (no payment in app, pay at the stall)
-- Track your bookings and mark them collected
-- Impact page: meals rescued, money saved and estimated CO2 avoided
+- Favourite stalls you want to come back to
+- Book a pickup slot, leave a note for the stall, get a collection code (pay at the stall)
+- Bookings persist across restarts (DataStore), mark collected, rate 1-5 stars afterwards
+- Impact page: meals rescued, money saved, estimated CO2 avoided, and an eco-level badge
+- Notifications feed
+- Light / dark / system theme toggle that sticks
+- Stall-owner dashboard demo: the "analysis / reduced costs / reducing waste" story with a
+  waste-per-day chart
 
 ## Tech
 
 - Kotlin, Jetpack Compose (Material 3)
-- MVVM with a single shared ViewModel, Navigation Compose
+- MVVM with a single shared AndroidViewModel, Navigation Compose
+- DataStore (Preferences) + kotlinx.serialization for local persistence
 - Sample data is hardcoded for now, backend integration is the next step
 
 ## Running it
